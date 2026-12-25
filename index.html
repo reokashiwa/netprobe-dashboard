@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Netprobe — Network Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./dashboard.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow"><span class="signal"></span> NETPROBE</div>
+        <h1>Network Observatory</h1>
+        <p class="subline">フレッツ光クロス / INTERLINK / RTX1300</p>
+      </div>
+      <div class="header-right">
+        <span class="status" id="freshness" role="status" data-kind="unknown">読み込み中</span>
+        <span id="last-sample" class="subline">最終観測 — JST</span>
+        <button id="reload" type="button">更新</button>
+      </div>
+    </header>
+    <div id="message" role="alert" hidden></div>
+    <section class="metrics" aria-label="最新計測">
+      <article class="metric"><span class="metric-label"><i class="dot router"></i> RTX1300</span><strong id="router-rtt">—</strong><span class="metric-detail" id="router-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> IPv4 RTT</span><strong id="v4-rtt">—</strong><span class="metric-detail" id="v4-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> IPv6 RTT</span><strong id="v6-rtt">—</strong><span class="metric-detail" id="v6-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> IPv4 HTTPS</span><strong id="v4-http">—</strong><span class="metric-detail" id="v4-http-detail">HTTPS</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> IPv6 HTTPS</span><strong id="v6-http">—</strong><span class="metric-detail" id="v6-http-detail">HTTPS</span></article>
+    </section>
+    <section class="toolbar" aria-label="表示設定">
+      <div><span class="toolbar-label">表示期間</span><div class="segmented" id="range" role="group" aria-label="表示期間">
+        <button data-hours="24" type="button" aria-pressed="true">24時間</button>
+        <button data-hours="168" type="button" aria-pressed="false">7日</button>
+        <button data-hours="720" type="button" aria-pressed="false">30日</button>
+        <button data-hours="all" type="button" aria-pressed="false">全期間</button>
+      </div></div>
+      <div class="period" id="period">—</div>
+    </section>
+    <section class="charts">
+      <article class="panel">
+        <div class="panel-header"><div><h2>RTT</h2><p>RTX1300 / Cloudflare IPv4・IPv6</p></div>
+          <select id="rtt-stat" aria-label="RTT統計値">
+            <option value="mean_ms">平均</option><option value="p50_ms">中央値 (P50)</option>
+            <option value="p95_ms">P95</option><option value="p99_ms">P99</option>
+            <option value="max_ms">最大</option><option value="min_ms">最小</option>
+            <option value="stdev_ms">標準偏差</option>
+          </select>
+        </div>
+        <div class="plot" id="rtt-plot"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>HTTPS応答時間</h2><p>www.google.com / HTTP 2xx（×は失敗、0msではない）</p></div></div>
+        <div class="plot" id="http-plot"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>パケットロス</h2><p>100 ICMP packets / session</p></div></div>
+        <div class="plot" id="loss-plot"></div>
+      </article>
+      <article class="panel distribution">
+        <div class="panel-header"><div><h2>RTTの統計</h2><p>表示期間内のセッション平均・上位パーセンタイル</p></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">対象</th><th scope="col">平均</th><th scope="col">平均P95</th><th scope="col">平均P99</th><th scope="col">ロス率</th></tr></thead>
+          <tbody id="stats"></tbody>
+        </table></div>
+        <p class="note">P95・P99は各セッションの値の平均であり、全パケットのパーセンタイルではありません。</p>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>HTTPS通信の内訳 <span class="tag ipv4-text">IPv4</span></h2><p>成功・リダイレクトなしの観測のみ</p></div></div>
+        <div class="plot" id="phase4-plot"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>HTTPS通信の内訳 <span class="tag ipv6-text">IPv6</span></h2><p>成功・リダイレクトなしの観測のみ</p></div></div>
+        <div class="plot" id="phase6-plot"></div>
+      </article>
+    </section>
+    <footer><span>時刻：JST（UTC+09:00）</span><span>自動再取得：5分ごと / 観測頻度：1時間ごと</span><span id="event-note"></span></footer>
+  </main>
+</body>
+</html>
