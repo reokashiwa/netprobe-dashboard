@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Netprobe — Network Observatory</title>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script src="./dashboard.js?v=2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./dashboard.js?v=3" defer></script>
 </head>
 <body>
   <main class="shell">
@@ -28,6 +28,7 @@
       <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> Cloudflare IPv4</span><strong id="v4-rtt">—</strong><span class="metric-detail" id="v4-detail">平均 RTT</span></article>
       <article class="metric"><span class="metric-label"><i class="dot google"></i> Google IPv4</span><strong id="v4-google-rtt">—</strong><span class="metric-detail" id="v4-google-detail">平均 RTT</span></article>
       <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> Cloudflare IPv6</span><strong id="v6-rtt">—</strong><span class="metric-detail" id="v6-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot google6"></i> Google IPv6</span><strong id="v6-google-rtt">—</strong><span class="metric-detail" id="v6-google-detail">平均 RTT</span></article>
       <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> IPv4 HTTPS</span><strong id="v4-http">—</strong><span class="metric-detail" id="v4-http-detail">HTTPS</span></article>
       <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> IPv6 HTTPS</span><strong id="v6-http">—</strong><span class="metric-detail" id="v6-http-detail">HTTPS</span></article>
     </section>
@@ -42,7 +43,7 @@
     </section>
     <section class="charts">
       <article class="panel">
-        <div class="panel-header"><div><h2>RTT</h2><p>RTX1300 / Cloudflare IPv4・IPv6 / Google IPv4</p></div>
+        <div class="panel-header"><div><h2>RTT</h2><p>RTX1300 / Cloudflare・Google IPv4・IPv6</p></div>
           <select id="rtt-stat" aria-label="RTT統計値">
             <option value="mean_ms">平均</option><option value="p50_ms">中央値 (P50)</option>
             <option value="p95_ms">P95</option><option value="p99_ms">P99</option>

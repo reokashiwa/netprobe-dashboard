@@ -60,11 +60,13 @@ The reference deployment measures these ICMP targets:
 | `4` | Cloudflare IPv4 | `1.1.1.1` |
 | `4-google` | Google IPv4 | `8.8.8.8` |
 | `6` | Cloudflare IPv6 | `2606:4700:4700::1111` |
+| `6-google` | Google IPv6 | `2001:4860:4860::8888` |
 
 HTTPS measurements use `https://www.google.com/` over IPv4 and IPv6.
 
-Google IPv4 uses a green dashed line and hollow markers so that it remains
-distinguishable when its measurements overlap another series. The dashboard
+Google IPv4 uses a green dashed line with hollow circles; Google IPv6 uses a
+violet dotted line with hollow squares. The distinct styles help distinguish
+series with overlapping measurements. The dashboard
 also displays the number of sessions with reported transmission and reception
 counts for each target, making unequal observation periods apparent.
 
@@ -112,7 +114,7 @@ An array of ICMP observation objects, one per target and measurement session.
 | `mean_ms`, `stdev_ms`, `min_ms`, `max_ms` | RTT statistics in milliseconds |
 | `p50_ms`, `p95_ms`, `p99_ms` | RTT quantiles in milliseconds |
 
-A historical session without a Google IPv4 measurement may either lack that
+A historical session without a Google IPv4 or IPv6 measurement may either lack that
 target entirely (older exports) or contain a record with null measurement
 fields (newer exports). Both cases are supported. Neither means zero loss or
 100% loss.

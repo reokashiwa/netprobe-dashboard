@@ -6,8 +6,8 @@ const CONFIG={
   releaseDate:"2026-12-29T00:00:00+09:00",
   releaseLabel:"帯域制御解除予定日（時刻未確認）"
 };
-const COLORS={router:"#a3b4c8","4":"#57b8fa","4-google":"#63d7a4","6":"#f5a55b",grid:"#344256",text:"#a3b3c7",event:"#e6c272"};
-const TARGETS=[["router","RTX1300"],["4","Cloudflare IPv4"],["4-google","Google IPv4"],["6","Cloudflare IPv6"]];
+const COLORS={router:"#a3b4c8","4":"#57b8fa","4-google":"#63d7a4","6":"#f5a55b","6-google":"#b69bfa",grid:"#344256",text:"#a3b3c7",event:"#e6c272"};
+const TARGETS=[["router","RTX1300"],["4","Cloudflare IPv4"],["4-google","Google IPv4"],["6","Cloudflare IPv6"],["6-google","Google IPv6"]];
 const PHASES=[["dns_ms","DNS","#9cacc2"],["tcp_ms","TCP","#6ca7d3"],["tls_ms","TLS","#3a7ad8"],["wait_ms","Request/TTFB","#efb356"],["body_ms","Body","#57cba1"]];
 const HTTP=[["IPv4",COLORS["4"]],["IPv6",COLORS["6"]]];
 const clock=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
@@ -61,7 +61,7 @@ function niceMax(v,minimum=1){
 function legend(container,series,bar=false){
   const el=document.createElement("div");el.className="legend";
   for(const s of series){const item=document.createElement("span"),sw=document.createElement("i");
-    sw.className="swatch"+(bar?" bar":"");sw.style.background=s.dash?`repeating-linear-gradient(to right, ${s.color} 0 5px, transparent 5px 8px)`:s.color;item.append(sw,document.createTextNode(s.label));el.append(item);}
+    sw.className="swatch"+(bar?" bar":"");sw.style.background=s.dash?`repeating-linear-gradient(to right, ${s.color} 0 ${s.dash[0]}px, transparent ${s.dash[0]}px ${s.dash[0]+s.dash[1]}px)`:s.color;item.append(sw,document.createTextNode(s.label));el.append(item);}
   container.append(el);
 }
 class Plot{
@@ -117,7 +117,7 @@ class Plot{
           if(prev!==null&&p.t-prev<=90*60000)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);prev=p.t;}
         ctx.stroke();ctx.setLineDash([]);
         for(const p of s.points){if(!p.failedKeys?.includes(a.key))continue;const xx=x(p.t),yy=b.bottom-5;ctx.strokeStyle=a.color;ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx-3,yy-3);ctx.lineTo(xx+3,yy+3);ctx.moveTo(xx+3,yy-3);ctx.lineTo(xx-3,yy+3);ctx.stroke();}
-        if(s.points.length<=300){for(const p of s.points){const v=p.values[a.key];if(!num(v))continue;ctx.beginPath();ctx.arc(x(p.t),y(v),a.dash?4.2:2.5,0,Math.PI*2);if(a.dash)ctx.stroke();else ctx.fill();}}
+        if(s.points.length<=300){for(const p of s.points){const v=p.values[a.key];if(!num(v))continue;if(a.key==="6-google"){ctx.strokeRect(x(p.t)-4.8,y(v)-4.8,9.6,9.6);}else{ctx.beginPath();ctx.arc(x(p.t),y(v),a.dash?4.2:2.5,0,Math.PI*2);if(a.dash)ctx.stroke();else ctx.fill();}}}
       }
     }
     if(this.hover){const xx=x(this.hover.t);ctx.strokeStyle="#e6edf7";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,b.top);ctx.lineTo(xx,b.bottom);ctx.stroke();ctx.setLineDash([]);}
@@ -161,9 +161,9 @@ function render(){
   const ping=data.ping.filter(r=>time(r)>=min),http=data.http.filter(r=>time(r)>=min);
   $("period").textContent=date(min)+"  —  "+date(latest)+" · "+new Set(ping.map(r=>r.timestamp)).size+" sessions";
   $("event-note").textContent=CONFIG.releaseLabel+"："+CONFIG.releaseDate.slice(0,10)+"（該当範囲の縦破線は日付境界）";
-  // A dashed line and hollow points keep Google visible when its loss
-  // exactly coincides with Cloudflare's loss (e.g. both 98%).
-  const targets=TARGETS.map(([key,label])=>({key,label,color:COLORS[key],dash:key==="4-google"?[5,3]:null}));
+  // Distinct dash patterns and hollow markers keep Google series visible
+  // even when several targets report identical packet loss.
+  const targets=TARGETS.map(([key,label])=>({key,label,color:COLORS[key],dash:key==="4-google"?[5,3]:key==="6-google"?[2,4]:null}));
   const https=HTTP.map(([key,color])=>({key,label:key,color}));
   const phase=PHASES.map(([key,label,color])=>({key,label,color}));
   const max=(rows,field)=>niceMax(rows.reduce((a,r)=>Math.max(a,num(r[field])?r[field]:0),0));
