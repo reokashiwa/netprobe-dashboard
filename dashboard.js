@@ -6,8 +6,8 @@ const CONFIG={
   releaseDate:"2026-12-29T00:00:00+09:00",
   releaseLabel:"帯域制御解除予定日（時刻未確認）"
 };
-const COLORS={router:"#a3b4c8","4":"#57b8fa","6":"#f5a55b",grid:"#344256",text:"#a3b3c7",event:"#e6c272"};
-const TARGETS=[["router","RTX1300"],["4","IPv4"],["6","IPv6"]];
+const COLORS={router:"#a3b4c8","4":"#57b8fa","4-google":"#63d7a4","6":"#f5a55b",grid:"#344256",text:"#a3b3c7",event:"#e6c272"};
+const TARGETS=[["router","RTX1300"],["4","Cloudflare IPv4"],["4-google","Google IPv4"],["6","Cloudflare IPv6"]];
 const PHASES=[["dns_ms","DNS","#9cacc2"],["tcp_ms","TCP","#6ca7d3"],["tls_ms","TLS","#3a7ad8"],["wait_ms","Request/TTFB","#efb356"],["body_ms","Body","#57cba1"]];
 const HTTP=[["IPv4",COLORS["4"]],["IPv6",COLORS["6"]]];
 const clock=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
@@ -39,8 +39,13 @@ function latestCards(){
   for(const [key] of TARGETS){
     const r=data.ping.filter(x=>x.target===key).at(-1);
     const prefix=key==="router"?"router":"v"+key;
+    // Tolerate a cached older HTML document during a frontend update.
+    if(!$(prefix+"-rtt")||!$(prefix+"-detail"))continue;
     setValue(prefix+"-rtt",r?.mean_ms,"ms",2);
-    $(prefix+"-detail").textContent=r?`Loss ${fmt(r.loss_pct,1)}% · ${shortClock.format(new Date(r.timestamp))}`:"観測なし";
+    const observed=r&&[r.transmitted,r.received,r.parsed,r.mean_ms].some(num);
+    $(prefix+"-detail").textContent=observed
+      ? `${num(r.loss_pct)?"Loss "+fmt(r.loss_pct,1)+"%":"Loss 不明"} · ${shortClock.format(new Date(r.timestamp))}`
+      : "未計測";
   }
   for(const [protocol] of HTTP){
     const r=data.http.filter(x=>x.protocol===protocol).at(-1),prefix=protocol==="IPv4"?"v4":"v6";
@@ -56,7 +61,7 @@ function niceMax(v,minimum=1){
 function legend(container,series,bar=false){
   const el=document.createElement("div");el.className="legend";
   for(const s of series){const item=document.createElement("span"),sw=document.createElement("i");
-    sw.className="swatch"+(bar?" bar":"");sw.style.background=s.color;item.append(sw,document.createTextNode(s.label));el.append(item);}
+    sw.className="swatch"+(bar?" bar":"");sw.style.background=s.dash?`repeating-linear-gradient(to right, ${s.color} 0 5px, transparent 5px 8px)`:s.color;item.append(sw,document.createTextNode(s.label));el.append(item);}
   container.append(el);
 }
 class Plot{
@@ -105,13 +110,14 @@ class Plot{
         let sum=0;for(const a of s.series){const v=p.values[a.key];ctx.fillStyle=a.color;ctx.fillRect(x(p.t)-width/2,y(sum+v),width,y(sum)-y(sum+v));sum+=v;}
       }
     }else{
-      for(const a of s.series){
-        ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.lineWidth=1.9;ctx.beginPath();let prev=null;
+      const drawOrder=[...s.series].sort((a,b)=>Number(Boolean(a.dash))-Number(Boolean(b.dash)));
+      for(const a of drawOrder){
+        ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.lineWidth=1.9;ctx.setLineDash(a.dash||[]);ctx.beginPath();let prev=null;
         for(const p of s.points){const v=p.values[a.key];if(!num(v)){prev=null;continue;}const xx=x(p.t),yy=y(v);
           if(prev!==null&&p.t-prev<=90*60000)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);prev=p.t;}
-        ctx.stroke();
+        ctx.stroke();ctx.setLineDash([]);
         for(const p of s.points){if(!p.failedKeys?.includes(a.key))continue;const xx=x(p.t),yy=b.bottom-5;ctx.strokeStyle=a.color;ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx-3,yy-3);ctx.lineTo(xx+3,yy+3);ctx.moveTo(xx+3,yy-3);ctx.lineTo(xx-3,yy+3);ctx.stroke();}
-        if(s.points.length<=300){for(const p of s.points){const v=p.values[a.key];if(!num(v))continue;ctx.beginPath();ctx.arc(x(p.t),y(v),2.5,0,Math.PI*2);ctx.fill();}}
+        if(s.points.length<=300){for(const p of s.points){const v=p.values[a.key];if(!num(v))continue;ctx.beginPath();ctx.arc(x(p.t),y(v),a.dash?4.2:2.5,0,Math.PI*2);if(a.dash)ctx.stroke();else ctx.fill();}}
       }
     }
     if(this.hover){const xx=x(this.hover.t);ctx.strokeStyle="#e6edf7";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,b.top);ctx.lineTo(xx,b.bottom);ctx.stroke();ctx.setLineDash([]);}
@@ -139,10 +145,10 @@ function group(rows,key,value){
 function stats(rows){
   const body=$("stats");body.replaceChildren();
   for(const [key,label] of TARGETS){const rs=rows.filter(r=>r.target===key),tr=document.createElement("tr");
-    const good=rs.filter(r=>num(r.transmitted)&&num(r.received)),tx=good.reduce((a,r)=>a+r.transmitted,0),rx=good.reduce((a,r)=>a+r.received,0);
+    const good=rs.filter(r=>num(r.transmitted)&&r.transmitted>0&&num(r.received)),tx=good.reduce((a,r)=>a+r.transmitted,0),rx=good.reduce((a,r)=>a+r.received,0);
     const weighted=rs.filter(r=>num(r.mean_ms)&&num(r.parsed)&&r.parsed>0),n=weighted.reduce((a,r)=>a+r.parsed,0);
     const mean=n?weighted.reduce((a,r)=>a+r.mean_ms*r.parsed,0)/n:null;
-    for(const v of [label,fmt(mean,2),fmt(avg(rs.map(r=>r.p95_ms)),2),fmt(avg(rs.map(r=>r.p99_ms)),2),tx?fmt(100*(tx-rx)/tx,2)+"%":"—"]){const td=document.createElement("td");td.textContent=v;tr.append(td);}body.append(tr);
+    for(const v of [label,...($("stats-count-header")?[fmt(good.length,0)]:[]),fmt(mean,2),fmt(avg(rs.map(r=>r.p95_ms)),2),fmt(avg(rs.map(r=>r.p99_ms)),2),tx?fmt(100*(tx-rx)/tx,2)+"%":"—"]){const td=document.createElement("td");td.textContent=v;tr.append(td);}body.append(tr);
   }
 }
 function render(){
@@ -155,7 +161,9 @@ function render(){
   const ping=data.ping.filter(r=>time(r)>=min),http=data.http.filter(r=>time(r)>=min);
   $("period").textContent=date(min)+"  —  "+date(latest)+" · "+new Set(ping.map(r=>r.timestamp)).size+" sessions";
   $("event-note").textContent=CONFIG.releaseLabel+"："+CONFIG.releaseDate.slice(0,10)+"（該当範囲の縦破線は日付境界）";
-  const targets=TARGETS.map(([key,label])=>({key,label,color:COLORS[key]}));
+  // A dashed line and hollow points keep Google visible when its loss
+  // exactly coincides with Cloudflare's loss (e.g. both 98%).
+  const targets=TARGETS.map(([key,label])=>({key,label,color:COLORS[key],dash:key==="4-google"?[5,3]:null}));
   const https=HTTP.map(([key,color])=>({key,label:key,color}));
   const phase=PHASES.map(([key,label,color])=>({key,label,color}));
   const max=(rows,field)=>niceMax(rows.reduce((a,r)=>Math.max(a,num(r[field])?r[field]:0),0));

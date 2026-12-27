@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Netprobe — Network Observatory</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./dashboard.js" defer></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="./dashboard.js?v=2" defer></script>
 </head>
 <body>
   <main class="shell">
@@ -25,8 +25,9 @@
     <div id="message" role="alert" hidden></div>
     <section class="metrics" aria-label="最新計測">
       <article class="metric"><span class="metric-label"><i class="dot router"></i> RTX1300</span><strong id="router-rtt">—</strong><span class="metric-detail" id="router-detail">平均 RTT</span></article>
-      <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> IPv4 RTT</span><strong id="v4-rtt">—</strong><span class="metric-detail" id="v4-detail">平均 RTT</span></article>
-      <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> IPv6 RTT</span><strong id="v6-rtt">—</strong><span class="metric-detail" id="v6-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> Cloudflare IPv4</span><strong id="v4-rtt">—</strong><span class="metric-detail" id="v4-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot google"></i> Google IPv4</span><strong id="v4-google-rtt">—</strong><span class="metric-detail" id="v4-google-detail">平均 RTT</span></article>
+      <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> Cloudflare IPv6</span><strong id="v6-rtt">—</strong><span class="metric-detail" id="v6-detail">平均 RTT</span></article>
       <article class="metric"><span class="metric-label"><i class="dot ipv4"></i> IPv4 HTTPS</span><strong id="v4-http">—</strong><span class="metric-detail" id="v4-http-detail">HTTPS</span></article>
       <article class="metric"><span class="metric-label"><i class="dot ipv6"></i> IPv6 HTTPS</span><strong id="v6-http">—</strong><span class="metric-detail" id="v6-http-detail">HTTPS</span></article>
     </section>
@@ -41,7 +42,7 @@
     </section>
     <section class="charts">
       <article class="panel">
-        <div class="panel-header"><div><h2>RTT</h2><p>RTX1300 / Cloudflare IPv4・IPv6</p></div>
+        <div class="panel-header"><div><h2>RTT</h2><p>RTX1300 / Cloudflare IPv4・IPv6 / Google IPv4</p></div>
           <select id="rtt-stat" aria-label="RTT統計値">
             <option value="mean_ms">平均</option><option value="p50_ms">中央値 (P50)</option>
             <option value="p95_ms">P95</option><option value="p99_ms">P99</option>
@@ -62,10 +63,10 @@
       <article class="panel distribution">
         <div class="panel-header"><div><h2>RTTの統計</h2><p>表示期間内のセッション平均・上位パーセンタイル</p></div></div>
         <div class="table-wrap"><table>
-          <thead><tr><th scope="col">対象</th><th scope="col">平均</th><th scope="col">平均P95</th><th scope="col">平均P99</th><th scope="col">ロス率</th></tr></thead>
+          <thead><tr><th scope="col">対象</th><th scope="col" id="stats-count-header">計測数</th><th scope="col">平均</th><th scope="col">平均P95</th><th scope="col">平均P99</th><th scope="col">ロス率</th></tr></thead>
           <tbody id="stats"></tbody>
         </table></div>
-        <p class="note">P95・P99は各セッションの値の平均であり、全パケットのパーセンタイルではありません。</p>
+        <p class="note">計測数は送受信数が確定したセッション数です。未計測は集計対象外。P95・P99は各セッションの値の平均であり、全パケットのパーセンタイルではありません。</p>
       </article>
       <article class="panel">
         <div class="panel-header"><div><h2>HTTPS通信の内訳 <span class="tag ipv4-text">IPv4</span></h2><p>成功・リダイレクトなしの観測のみ</p></div></div>
